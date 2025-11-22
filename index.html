@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Extractor de Enlaces WhatsApp</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #004aad; /* Azul aTIPicAl */
+            --primary-hover: #003380;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            
+            /* Colores Logo */
+            --logo-dark: #1a1a1a;
+            --logo-blue: #004aad;
+            --logo-yellow: #ffde59;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 15px; /* Padding reducido para móviles */
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* --- LOGO --- */
+        .logo-container {
+            background-color: white; 
+            padding: 8px 15px;
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: 15px;
+            border: 1px solid #eee;
+        }
+        .logo {
+            font-family: 'Poppins', sans-serif;
+            font-size: 24px; /* Un poco más pequeño para móviles */
+            font-weight: 700;
+            line-height: 1;
+        }
+        .logo .part-a, .logo .part-ic { color: var(--logo-dark); }
+        .logo .part-tip { color: var(--logo-blue); }
+        .logo .part-ai { color: var(--logo-yellow); }
+
+        /* --- CARD --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+        
+        @media (min-width: 768px) {
+            h1 { font-size: 1.5rem; }
+            .card { padding: 30px; }
+            .logo { font-size: 28px; }
+        }
+
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+        /* --- UPLOAD AREA --- */
+        .upload-area {
+            border: 2px dashed var(--primary);
+            border-radius: 8px;
+            padding: 30px 15px;
+            text-align: center;
+            background: #eef2ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover { background: #e0e7ff; }
+        .upload-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+        .upload-text { font-weight: 500; color: var(--primary); font-size: 0.95rem; }
+
+        /* --- STATS GRID (RESUMEN) --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 columnas en móvil */
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr); /* 3 columnas en PC */
+                gap: 15px;
+            }
+        }
+
+        .stat-card {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 2px;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- CONTROLS --- */
+        .controls {
+            display: flex;
+            flex-direction: column; /* Apilados en móvil */
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (min-width: 640px) {
+            .controls {
+                flex-direction: row; /* En fila en tablet/PC */
+                align-items: center;
+            }
+        }
+
+        select {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            width: 100%; /* Ancho completo en móvil */
+            font-size: 1rem;
+            background: white;
+        }
+
+        @media (min-width: 640px) {
+            select { width: auto; min-width: 200px; }
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%; /* Ancho completo en móvil */
+            font-size: 1rem;
+        }
+
+        @media (min-width: 640px) {
+            button { width: auto; }
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+        button:disabled { background-color: #cbd5e1; cursor: not-allowed; }
+        
+        .btn-download { background-color: var(--success); }
+        .btn-download:hover { background-color: #059669; }
+
+        /* --- TABLE --- */
+        .table-container {
+            overflow-x: auto; /* Scroll horizontal vital para móviles */
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 600px; /* Fuerza ancho mínimo para scroll */ }
+        
+        th {
+            background-color: #f8fafc;
+            padding: 12px 16px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        tr:hover { background-color: #f9fafb; }
+
+        /* --- BADGES --- */
+        .platform-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .bg-tiktok { background: #000; color: #fff; }
+        .bg-youtube { background: #fee2e2; color: #991b1b; }
+        .bg-instagram { background: #fce7f3; color: #9d174d; }
+        .bg-facebook { background: #dbeafe; color: #1e40af; }
+        .bg-whatsapp { background: #dcfce7; color: #166534; }
+        .bg-google { background: #e0e7ff; color: #3730a3; }
+        .bg-web { background: #f3f4f6; color: #374151; }
+        .bg-email { background: #ffedd5; color: #9a3412; }
+
+        .author-cell { font-weight: 500; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+        .link-cell a { color: var(--primary); text-decoration: none; word-break: break-all; display: block; max-width: 250px; }
+        .link-cell a:hover { text-decoration: underline; }
+
+        /* --- ALERTS --- */
+        .loading { display: none; text-align: center; padding: 20px; color: var(--text-muted); }
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="logo-container">
+            <span class="logo">
+                <span class="part-a">a</span><span class="part-tip">TIP</span><span class="part-ic">ic</span><span class="part-ai">AI</span>
+            </span>
+        </div>
+        <h1>Extractor de Enlaces WhatsApp</h1>
+        <p class="subtitle">Sube tu chat exportado (.txt) para clasificar enlaces y correos.</p>
+
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <span class="upload-icon">📂</span>
+            <div class="upload-text">Toca aquí para subir chat (.txt)</div>
+            <input type="file" id="fileInput" accept=".txt" style="display: none" onchange="handleFileSelect(event)">
+        </div>
+
+        <div class="controls">
+            <select id="filterType" onchange="applyFilters()">
+                <option value="all">Mostrar Todo</option>
+                <option value="platform">Solo Redes Sociales</option>
+                <option value="email">Solo Correos</option>
+            </select>
+            
+            <div style="flex-grow: 1;"></div> <button id="processBtn" onclick="processChat()" disabled>
+                <span>⚙️</span> Procesar
+            </button>
+            <button id="downloadCsvBtn" class="btn-download" onclick="downloadCSV()" disabled>
+                <span>📥</span> Descargar CSV
+            </button>
+        </div>
+
+        <div id="loading" class="loading">Procesando archivo...</div>
+        <div id="errorMsg" class="alert alert-error"></div>
+        <div id="successMsg" class="alert alert-success"></div>
+    </div>
+
+    <div class="card" id="resultsSection" style="display: none;">
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Total Hallazgos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="linksCount">0</div>
+                <div class="stat-label">Enlaces</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="emailsCount">0</div>
+                <div class="stat-label">Correos</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="100">Plataforma</th>
+                        <th width="150">Autor</th>
+                        <th>Dato</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let rawFileContent = '';
+    let extractedData = [];
+    const URL_REGEX = /(https?:\/\/[^\s]+)/g;
+    const EMAIL_REGEX = /([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/g;
+
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        // Reset
+        document.getElementById('processBtn').disabled = false;
+        document.getElementById('resultsSection').style.display = 'none';
+        document.getElementById('errorMsg').style.display = 'none';
+        document.getElementById('successMsg').style.display = 'none';
+
+        const reader = new FileReader();
+        reader.onload = function(e) { rawFileContent = e.target.result; };
+        reader.readAsText(file);
+    }
+
+    function detectPlatform(url) {
+        url = url.toLowerCase();
+        if (url.includes('tiktok.com')) return { name: 'TikTok', class: 'bg-tiktok' };
+        if (url.includes('youtube.com') || url.includes('youtu.be')) return { name: 'YouTube', class: 'bg-youtube' };
+        if (url.includes('instagram.com')) return { name: 'Instagram', class: 'bg-instagram' };
+        if (url.includes('facebook.com') || url.includes('fb.watch')) return { name: 'Facebook', class: 'bg-facebook' };
+        if (url.includes('whatsapp.com') || url.includes('wa.me')) return { name: 'WhatsApp', class: 'bg-whatsapp' };
+        if (url.includes('google') && url.includes('maps')) return { name: 'Maps', class: 'bg-google' };
+        if (url.includes('forms.gle') || url.includes('docs.google')) return { name: 'G. Forms', class: 'bg-google' };
+        return { name: 'Web', class: 'bg-web' };
+    }
+
+    function extractAuthor(line) {
+        // Lógica de Autor corregida para cortar antes de la hora si es necesario
+        
+        // Android: "Fecha, Hora - Autor: Mensaje"
+        if (line.includes(' - ')) {
+            const parts = line.split(' - ');
+            if (parts.length > 1) {
+                // Tomamos lo que sigue al guión de fecha
+                const contentPart = parts.slice(1).join(' - ');
+                // Buscamos el primer dos puntos
+                const colonIndex = contentPart.indexOf(':');
+                if (colonIndex !== -1) {
+                    return contentPart.substring(0, colonIndex).trim();
+                }
+            }
+        }
+        
+        // iOS: "[Fecha Hora] Autor: Mensaje"
+        if (line.includes('] ')) {
+            const parts = line.split('] ');
+            if (parts.length > 1) {
+                const contentPart = parts.slice(1).join('] ');
+                const colonIndex = contentPart.indexOf(':');
+                if (colonIndex !== -1) {
+                    return contentPart.substring(0, colonIndex).trim();
+                }
+            }
+        }
+
+        return "Desconocido";
+    }
+
+    function processChat() {
+        if (!rawFileContent) return;
+        document.getElementById('loading').style.display = 'block';
+
+        setTimeout(() => {
+            extractedData = [];
+            const lines = rawFileContent.split('\n');
+            let currentAuthor = "Desconocido";
+
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+
+                // Detectar cambio de autor (si la línea empieza con fecha)
+                if (line.match(/^\d{1,4}[-/.]\d{1,2}/) || line.startsWith('[')) {
+                    const foundAuthor = extractAuthor(line);
+                    if (foundAuthor !== "Desconocido") {
+                        currentAuthor = foundAuthor;
+                    }
+                }
+
+                // Extraer Enlaces
+                const links = line.match(URL_REGEX);
+                if (links) {
+                    links.forEach(link => {
+                        const cleanLink = link.replace(/[),.;]$/, '');
+                        const platform = detectPlatform(cleanLink);
+                        extractedData.push({
+                            type: 'link',
+                            platformName: platform.name,
+                            badgeClass: platform.class,
+                            author: currentAuthor,
+                            data: cleanLink
+                        });
+                    });
+                }
+
+                // Extraer Correos
+                const emails = line.match(EMAIL_REGEX);
+                if (emails) {
+                    emails.forEach(email => {
+                        extractedData.push({
+                            type: 'email',
+                            platformName: 'Correo',
+                            badgeClass: 'bg-email',
+                            author: currentAuthor,
+                            data: email
+                        });
+                    });
+                }
+            });
+
+            // Eliminar duplicados exactos
+            const uniqueSet = new Set();
+            extractedData = extractedData.filter(item => {
+                const key = `${item.author}|${item.data}`;
+                if (uniqueSet.has(key)) return false;
+                uniqueSet.add(key);
+                return true;
+            });
+
+            renderTable();
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('downloadCsvBtn').disabled = false;
+            
+            if (extractedData.length > 0) {
+                document.getElementById('successMsg').textContent = `✅ Listo. Desliza hacia abajo para ver los resultados.`;
+                document.getElementById('successMsg').style.display = 'block';
+            } else {
+                document.getElementById('errorMsg').textContent = "⚠️ No se encontraron enlaces o correos válidos.";
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }, 100);
+    }
+
+    function applyFilters() {
+        renderTable();
+    }
+
+    function renderTable() {
+        const filterType = document.getElementById('filterType').value;
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        let totalVisibles = 0;
+        let linksCount = 0;
+        let emailsCount = 0;
+
+        extractedData.forEach(item => {
+            // Conteo para estadísticas (sobre el total extraído)
+            if (item.type === 'link') linksCount++;
+            if (item.type === 'email') emailsCount++;
+
+            // Filtro visual
+            if (filterType === 'email' && item.type !== 'email') return;
+            if (filterType === 'platform' && item.type !== 'link') return;
+            
+            totalVisibles++;
+
+            const tr = document.createElement('tr');
+            
+            let contentHtml = item.type === 'link' 
+                ? `<a href="${item.data}" target="_blank">${item.data}</a>`
+                : `<a href="mailto:${item.data}">${item.data}</a>`;
+
+            tr.innerHTML = `
+                <td><span class="platform-badge ${item.badgeClass}">${item.platformName}</span></td>
+                <td class="author-cell" title="${item.author}">${item.author}</td>
+                <td class="link-cell">${contentHtml}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Actualizar Tarjetas de Estadísticas
+        document.getElementById('totalCount').textContent = extractedData.length;
+        document.getElementById('linksCount').textContent = linksCount;
+        document.getElementById('emailsCount').textContent = emailsCount;
+    }
+
+    function downloadCSV() {
+        if (extractedData.length === 0) return;
+        
+        const BOM = "\uFEFF"; 
+        let csvContent = BOM + "Plataforma,Autor,Dato\n";
+
+        extractedData.forEach(item => {
+            const author = item.author.replace(/"/g, '""');
+            const data = item.data.replace(/"/g, '""');
+            csvContent += `"${item.platformName}","${author}","${data}"\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `enlaces_whatsapp.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
